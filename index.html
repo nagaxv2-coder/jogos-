@@ -69,7 +69,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-ad
 input{-webkit-user-select:text;user-select:text;font-size:16px}canvas{touch-action:none!important}img,svg{-webkit-user-drag:none}
 </style>
 <script>["gesturestart","gesturechange","dblclick","contextmenu"].forEach(e=>document.addEventListener(e,x=>x.preventDefault(),{passive:false}));
-document.addEventListener("touchmove",x=>{if(x.touches.length>1)x.preventDefault()},{passive:false});</script></head><body><div class="flags"></div><main id="app"></main>
+document.addEventListener("touchmove",x=>{if(x.touches.length>1)x.preventDefault()},{passive:false});</script><style>.galera{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;font-size:13px}.galera>div{min-width:66px;padding:4px;border:3px solid transparent;border-radius:12px}.galera .agora{background:#f7cd55;border-color:#221d18;animation:ginga 1s infinite}</style></head><body><div class="flags"></div><main id="app"></main>
 <script>
 const SENHA="12345", $=id=>document.getElementById(id), app=$("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -78,24 +78,24 @@ let pid; try{pid=localStorage.pid||(localStorage.pid=Math.random().toString(36).
 let peer, host=false, conn, conns={}, S, V, nome="", code="";
 
 function login(){app.innerHTML=`<div class="card">${boneco("👑")}<h2>🔒 Sala de Jogos</h2><input id="s" type="password" placeholder="Senha"><button onclick="$('s').value===SENHA?lobby():alert('Senha errada')">Entrar</button></div>`}
-function lobby(){app.innerHTML=`<div class="card"><h2>🎮 Entrar</h2><input id="n" maxlength="14" placeholder="Seu nome"><button onclick="criar()">Criar sala</button><hr><input id="c" maxlength="4" placeholder="Código da sala"><button onclick="entrar()">Entrar na sala</button></div>`}
+function lobby(){app.innerHTML=`<div class="card"><h2>🧑‍🎨 Seu boneco</h2><div id="av"></div></div><div class="card"><h2>🎮 Entrar</h2><input id="n" maxlength="14" placeholder="Seu nome"><button onclick="criar()">Criar sala</button><hr><input id="c" maxlength="4" placeholder="Código da sala"><button onclick="entrar()">Entrar na sala</button></div>`;editor()}
 const getNome=()=>{nome=$("n").value.trim();if(!nome)alert("Digite seu nome");return nome};
 const ID=c=>"sala-felipe-jogos-"+c;
 
 function semPeer(){if(window.Peer)return false;alert("A conexão não carregou. Abra o site publicado no Chrome ou Safari, com internet.");return true}
 function criar(){if(semPeer()||!getNome())return;host=true;code=String(1000+Math.random()*9000|0);
- S={players:[{id:pid,nome,on:1}],game:null,log:""};app.innerHTML="<p>Criando sala…</p>";
+ S={players:[{id:pid,nome,on:1,av:AV}],game:null,log:""};app.innerHTML="<p>Criando sala…</p>";
  peer=new Peer(ID(code));peer.on("open",sync);
  peer.on("error",e=>alert("Erro de conexão: "+e.type));
  peer.on("connection",c=>{c.on("data",m=>{
    if(m.a==="join"){conns[m.id]=c;c.pid=m.id;let p=S.players.find(x=>x.id===m.id);
-     if(p){p.on=1}else S.players.push({id:m.id,nome:String(m.nome).slice(0,14),on:1});sync()}
+     if(p){p.on=1}else S.players.push(p={id:m.id,nome:String(m.nome).slice(0,14),on:1});p.av=m.av;sync()}
    else if(c.pid)act(c.pid,m)});
   c.on("close",()=>{if(conns[c.pid]!==c)return;let p=S.players.find(x=>x.id===c.pid);if(p)p.on=0;sync()})})}
 function entrar(){if(semPeer()||!getNome())return;code=$("c").value.trim();app.innerHTML="<p>Conectando…</p>";
  peer=new Peer();peer.on("error",()=>{alert("Sala não encontrada");lobby()});
  peer.on("open",()=>{conn=peer.connect(ID(code),{reliable:true});
-  conn.on("open",()=>conn.send({a:"join",id:pid,nome}));
+  conn.on("open",()=>conn.send({a:"join",id:pid,nome,av:AV}));
   conn.on("data",v=>{V=v;render()});
   conn.on("close",()=>{alert("Conexão com o dono da sala caiu");lobby()})})}
 const send=(a,v)=>host?act(pid,{a,v}):conn.send({a,v});
@@ -150,6 +150,14 @@ tela.onpointerdown=e=>{const g=V.game;if(g.fim||g.order[g.turn]!==pid)return;con
 tela.onpointermove=e=>{if(traco&&traco.length<800){traco.push(...ponto2(e));risca(traco)}};
 tela.onpointerup=tela.onpointercancel=()=>{if(!traco)return;const t=traco;traco=null;V.game.tracos.push(t);send("traco",JSON.stringify(t));if(pendente){pendente=false;render()}};
 
+const OP=[["Cor",["#f5c6a0","#c68642","#8d5524","#8b5cf6","#38bdf8","#4ade80","#f472b6","#facc15"]],["Chapéu",["Nenhum","Boné","Cartola","Coroa","Gorro","Laço"]],["Óculos",["Nenhum","Redondo","Escuro","Coração"]],["Roupa",["#ef4444","#2563eb","#16a34a","#111827","#f97316","#ec4899","#ffffff","#7c3aed"]]];
+let AV=[0,0,0,0];try{AV=JSON.parse(localStorage.av)||AV}catch(e){}
+function avatar(a,t=30){a=Array.isArray(a)?a:[0,0,0,0];const v=OP.map((o,i)=>o[1][Math.abs(a[i]|0)%o[1].length]);
+ const chapeu={"Boné":'<path d="M28 32Q30 8 50 8T72 32Z" fill="#2563eb"/><path d="M68 32h24" stroke-width="7"/>',"Cartola":'<path d="M34 28V2h32v26Z" fill="#111"/><path d="M22 29h56" stroke-width="7"/>',"Coroa":'<path d="M28 30L26 5l13 12L50 2l11 15 13-12-2 25Z" fill="#facc15"/>',"Gorro":'<path d="M27 34Q28 8 50 10T73 34Z" fill="#ef4444"/><circle cx="50" cy="9" r="7" fill="#fff"/>',"Laço":'<path d="M50 20L28 8v24Zm0 0L72 8v24Z" fill="#ec4899"/>'}[v[1]]||"";
+ const oc={"Redondo":'<g fill="none"><circle cx="39" cy="46" r="10"/><circle cx="61" cy="46" r="10"/><path d="M49 46h2"/></g>',"Escuro":'<path d="M27 40h20v8q-10 9-20 0ZM53 40h20v8q-10 9-20 0ZM47 43h6" fill="#111"/>',"Coração":'<g fill="#ec4899"><path d="M39 55L29 45q0-9 10-3q10-6 10 3ZM61 55L51 45q0-9 10-3q10-6 10 3Z"/></g>'}[v[2]]||"";
+ return `<svg viewBox="0 0 100 110" width="${t}" height="${t*1.1}" style="vertical-align:middle" stroke="#221d18" stroke-width="3" stroke-linejoin="round"><path d="M18 108Q20 72 50 70T82 108Z" fill="${v[3]}"/><circle cx="50" cy="48" r="28" fill="${v[0]}"/><circle cx="39" cy="46" r="3.5" fill="#221d18"/><circle cx="61" cy="46" r="3.5" fill="#221d18"/><path d="M39 61Q50 71 61 61" fill="none"/>${oc}${chapeu}</svg>`}
+function editor(){$("av").innerHTML=avatar(AV,120)+OP.map(([n,o],i)=>`<br><button style="min-width:220px" onclick="AV[${i}]=(AV[${i}]+1)%${o.length};try{localStorage.av=JSON.stringify(AV)}catch(e){};editor()">${n}: ${o[0][0]==="#"?`<span class="dono" style="width:18px;height:18px;background:${o[AV[i]%o.length]}"></span>`:o[AV[i]%o.length]} ▶</button>`).join("")}
+
 // ===== lógica (roda no celular do dono) =====
 const nm=id=>S.players.find(p=>p.id===id)?.nome||"?";
 const ativos=()=>S.players.filter(p=>p.on).map(p=>p.id);
@@ -202,7 +210,7 @@ function act(id,{a,v}){const g=S.game;
  else if(g.t==="rab"){const cur=g.order[g.turn];
   if(id===cur&&!g.fim){if(a==="traco")g.tracos.push(JSON.parse(v));if(a==="volta")g.tracos.pop();if(a==="apaga")g.tracos=[]}
   if(a==="chute"&&!g.fim&&id!==cur&&g.order.includes(id)&&!g.certos.includes(id)){const t=String(v).trim().slice(0,30);if(!t)return;
-   if(limpo(t)===limpo(g.palavra)){g.pts[id]=(g.pts[id]||0)+Math.max(4,10-2*g.certos.length);if(!g.certos.length)g.pts[cur]=(g.pts[cur]||0)+5;g.certos.push(id);g.chutes.push([id,null])}else g.chutes.push([id,t]);g.chutes=g.chutes.slice(-8);
+   if(limpo(t)===limpo(g.palavra)){g.pts[id]=(g.pts[id]||0)+Math.max(4,10-2*g.certos.length);if(!g.certos.length)g.pts[cur]=(g.pts[cur]||0)+5;g.certos.push(id);g.chutes.push([id,null])}else g.chutes.push([id,t]);g.chutes=g.chutes.slice(-60);
    if(g.order.filter(i=>i!==cur&&ativos().includes(i)).every(i=>g.certos.includes(i)))g.fim=true}
   if(a==="next"&&(id===pid||(id===cur&&g.fim))){g.turn=(g.turn+1)%g.order.length;rabisco(g)}}
  else if(g.t==="imp"){if(a==="voto"&&!g.fim&&g.order.includes(id)&&g.order.includes(v))g.votos[id]=v;
@@ -254,8 +262,8 @@ function render(){if(traco){pendente=true;return}const foco=document.activeEleme
  if(V.game?.t!=="mono"){vis={};rolVisto=0}
  else{for(const p in V.game.pos)if(!(p in vis))vis[p]=V.game.pos[p];
   if(!passo&&Object.keys(vis).some(p=>vis[p]!==V.game.pos[p]))passo=setTimeout(()=>{passo=0;if(V.game?.t!=="mono")return;for(const p in vis)if(vis[p]!==V.game.pos[p])vis[p]=(vis[p]+1)%B.length;render()},220)}
- const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"?");
- let h=`<div class="card"><b>Sala ${esc(code)}</b> · ${V.players.map(p=>esc(p.nome)+(p.on?"":" (off)")).join(", ")}</div>`;
+ const g=V.game,P=id=>{const p=V.players.find(p=>p.id===id);return p?avatar(p.av,24)+" "+esc(p.nome):"?"};
+ let h=`<div class="card"><b>Sala ${esc(code)}</b>${`<div class="galera">${V.players.map(p=>`<div class="${g&&g.order[g.turn]===p.id?"agora":""}" style="opacity:${p.on?1:.35}">${avatar(p.av,58)}<br>${esc(p.nome)}</div>`).join("")}</div>`}</div>`;
  if(!g)h+=menu();
  else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
   h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
@@ -296,7 +304,7 @@ function render(){if(traco){pendente=true;return}const foco=document.activeEleme
   h+=`<div class="card"><h3>${dono?"Desenhe: "+g.palavra:P(c)+" está desenhando"}</h3>${g.palavra&&!dono?"A palavra é <b>"+g.palavra+"</b>":!dono?"_ ".repeat(g.letras)+"("+g.letras+" letras)":""}${g.fim?"":` · ⏱️ <span id="tm">${Math.ceil(g.resta)}</span>s`}<div id="quadro"></div>`;
   if(dono&&!g.fim)h+=["#111111","#6b7280","#ffffff","#dc2626","#f97316","#eab308","#84cc16","#16a34a","#06b6d4","#2563eb","#7c3aed","#ec4899","#8b4513","#f5c6a0"].map(x=>`<button style="background:${x};width:38px;height:38px;padding:0;${x===cor?"outline:4px solid #f7cd55":""}" onclick="cor='${x}';render()">${x==="#ffffff"?"🧽":""}</button>`).join(" ")+`<br><button onclick="balde=false;render()">${balde?"":"✔ "}✏️ Lápis</button> <button onclick="balde=true;render()">${balde?"✔ ":""}🪣 Balde</button><br>`+bt("↩️ Desfazer","volta")+bt("🗑️ Apagar tudo","apaga");
   else if(!g.fim&&g.order.includes(pid)&&!g.certos.includes(pid))h+=`<input id="ch" maxlength="30" placeholder="O que é?" value="${esc(chute)}" oninput="chute=this.value" onkeydown="if(event.key==='Enter')palpita()"><button onclick="palpita()">Chutar</button>`;
-  h+=`</div><div class="card">${g.chutes.map(([i,t])=>t==null?`✅ <b>${P(i)} acertou!</b>`:`${P(i)}: ${esc(t)}`).join("<br>")||"Nenhum chute ainda"}<hr>${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join(" · ")}<br>${g.fim&&(dono||host)?bt("Próximo desenhista","next"):host?bt("⏭️ Pular","next"):""}</div>`}
+  h+=`</div><div class="card">${"<h3>📜 Histórico de respostas</h3>"+(g.order.filter(i=>g.chutes.some(x=>x[0]===i)).map(i=>`<div class="jog"><span>${P(i)}</span><span style="text-align:right">${g.chutes.filter(x=>x[0]===i).slice(-5).reverse().map(([,t],k)=>t==null?"✅ <b>acertou!</b>":k?`<small>${esc(t)}</small>`:`<b>${esc(t)}</b>`).join("<br>")}</span></div>`).join("")||"Nenhum chute ainda")}<hr>${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join(" · ")}<br>${g.fim&&(dono||host)?bt("Próximo desenhista","next"):host?bt("⏭️ Pular","next"):""}</div>`}
  else if(g.t==="imp"){h+=`<div class="card big">Categoria: ${g.cat}<p><b>${g.eu}</b></p></div><div class="card">`;
   if(g.fim)h+=`<h3>${g.fim}</h3>Impostor: ${P(g.imp)}<br>Palavra: ${g.word}<br>${host?bt("Nova rodada","start","imp"):""}`;
   else h+=`Cada um fala uma dica, depois votem (${g.n} votos):<br>${g.order.filter(i=>i!==pid).map(i=>`<button onclick="send('voto','${esc(i)}')">${g.meu===i?"✔ ":""}${P(i)}</button> `).join("")}${host?"<br>"+bt("Encerrar votação","apurar"):""}`;
