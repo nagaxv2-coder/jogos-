@@ -4,18 +4,23 @@
 <title>Sala de Jogos</title>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
 <script>onerror=(m,f,l)=>{document.body.insertAdjacentText("afterbegin","Erro: "+m+" (linha "+l+") ")}</script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#f4f2fb;--c:#fff;--t:#1d1a2b;--a:#6c3df4}
-@media(prefers-color-scheme:dark){:root{--bg:#14121f;--c:#221f33;--t:#eee}}
-body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--t)}
-main{max-width:520px;margin:auto;padding:12px}
-.card{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}
-button,input{font:inherit;border-radius:10px;border:0;padding:11px;margin:4px 0;box-sizing:border-box}
-button{background:var(--a);color:#fff;cursor:pointer}
-input{width:100%;border:1px solid #8886;background:var(--c);color:var(--t)}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.sp{background:var(--c);border-radius:6px;padding:4px;font-size:11px;min-height:54px;border-top:6px solid transparent;overflow:hidden}
-h2,h3{margin:4px 0}.big{font-size:1.4em;text-align:center}
+:root{color-scheme:dark;--t:#fff;--c:#2d1b5e}
+body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:linear-gradient(160deg,#4a1d96,#1e1b4b 55%,#831843) fixed;color:var(--t);min-height:100vh}
+main{max-width:520px;margin:auto;padding:12px}main::before{content:"🎲 Sala de Jogos 🎉";display:block;text-align:center;font-size:28px;font-weight:700;color:#fde047;text-shadow:0 4px 0 #9d174d;margin:6px}
+.card{background:#ffffff17;border:2px solid #ffffff30;border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 8px 20px #0005;animation:pop .25s}
+@keyframes pop{from{opacity:.4;transform:scale(.97)}}@keyframes pula{50%{transform:translateY(-4px)}}
+button,input{font:inherit;border-radius:14px;border:0;padding:13px 16px;margin:5px 2px;box-sizing:border-box}
+button{background:linear-gradient(#ff5fa2,#e11d74);color:#fff;font-weight:700;box-shadow:0 5px 0 #8a0f48;cursor:pointer}button:active{transform:translateY(4px);box-shadow:none}
+input{width:100%;background:#fff;color:#222}input[type=range]{padding:0;accent-color:#fde047}
+.menu button{width:100%;font-size:19px;text-align:left}.menu button:nth-of-type(even){background:linear-gradient(#38bdf8,#0369a1);box-shadow:0 5px 0 #0c4a6e}
+.board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,54px);gap:3px;background:#14532d;padding:6px;border-radius:16px;border:4px solid #fbbf24;box-shadow:0 8px 20px #0006}
+.sp{position:relative;background:#fef9e7;color:#222;border-radius:7px;font-size:10px;text-align:center;border-top:8px solid #d6d3c4;overflow:hidden}.sp i{display:block;font-style:normal;font-size:17px}
+.tk{position:absolute;inset:auto 0 0;font-size:15px;animation:pula .8s infinite}
+.meio{grid-area:2/2/7/7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:14px}.meio b{font-size:20px;color:#fde047}
+.dado{font-size:56px;line-height:1}.jog{display:flex;justify-content:space-between;padding:8px 12px;margin:5px 0;border-radius:12px;background:#0004}.vez{background:#fde047;color:#222;font-weight:700}
+h2,h3{margin:4px 0}.big{font-size:1.35em;text-align:center}
 </style></head><body><main id="app"></main>
 <script>
 const SENHA="12345", $=id=>document.getElementById(id), app=$("app");
@@ -120,7 +125,7 @@ function passa(g){const vivos=g.order.filter(i=>!g.out[i]);if(vivos.length<2){g.
 function mono(g,id,a,v){const cur=g.order[g.turn];
  if(a==="pular"&&id===pid&&g.fase!=="fim"){S.log=`Vez de ${nm(cur)} pulada.`;return passa(g)}
  if(id!==cur||g.fase==="fim")return;
- if(a==="rolar"&&g.fase==="rolar"){const d=1+(Math.random()*6|0)+1+(Math.random()*6|0);let p=g.pos[id]+d;
+ if(a==="rolar"&&g.fase==="rolar"){g.dados=[1+(Math.random()*6|0),1+(Math.random()*6|0)];const d=g.dados[0]+g.dados[1];let p=g.pos[id]+d;
   if(p>=B.length){p-=B.length;g.din[id]+=200}g.pos[id]=p;const [n,preco,c]=B[p];S.log=`${nm(id)} tirou ${d} e caiu em ${n}.`;g.fase="fim_vez";
   if(preco){const o=g.dono[p];if(!o)g.fase="comprar";else if(o!==id){
      const nivel=g.casas[p]||0;let al=c===9?grupo(9).filter(j=>g.dono[j]===o).length*40:preco/10*[1,5,12,25,35,45][nivel];if(c!==9&&!nivel&&completo(g,p,o))al*=2;
@@ -145,7 +150,7 @@ function sync(){for(const id in conns)if(conns[id].open)conns[id].send(view(id))
 const bt=(t,a,v="")=>`<button onclick="send('${a}','${v}')">${t}</button> `;
 function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"?");
  let h=`<div class="card"><b>Sala ${esc(code)}</b> · ${V.players.map(p=>esc(p.nome)+(p.on?"":" (off)")).join(", ")}</div>`;
- if(!g)h+=`<div class="card"><h2>Jogos</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp")+bt("📊 Palpitômetro","start","palp")+bt("🤨 Duvido!","start","duv")+bt("✋ Dedonha","start","stop"):"Esperando o dono da sala escolher…"}</div>`;
+ if(!g)h+=`<div class="card menu"><h2>Escolha a brincadeira</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp")+bt("📊 Palpitômetro","start","palp")+bt("🤨 Duvido!","start","duv")+bt("✋ Dedonha","start","stop"):"Esperando o dono da sala escolher…"}</div>`;
  else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
   h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
  else if(g.t==="palp"){const c=g.order[g.turn],dono=c===pid,joga=!dono&&g.order.includes(pid)&&g.dica&&!g.fim;
@@ -174,14 +179,19 @@ function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"
   if(g.fim)h+=`<h3>${g.fim}</h3>Impostor: ${P(g.imp)}<br>Palavra: ${g.word}<br>${host?bt("Nova rodada","start","imp"):""}`;
   else h+=`Cada um fala uma dica, depois votem (${g.n} votos):<br>${g.order.filter(i=>i!==pid).map(i=>`<button onclick="send('voto','${esc(i)}')">${g.meu===i?"✔ ":""}${P(i)}</button> `).join("")}${host?"<br>"+bt("Encerrar votação","apurar"):""}`;
   h+="</div>"}
- else{const c=g.order[g.turn],meu=c===pid;
-  h+=`<div class="card">${esc(V.log)}<h3>${g.fase==="fim"?"Fim de jogo":"Vez de "+P(c)}</h3>`;
+ else{const c=g.order[g.turn],meu=c===pid,PEAO=["🐶","🐱","🦊","🐸","🐼","🦄","🐵","🐧"],peao=k=>PEAO[k%8];
+  const ic=(n,i)=>({"Início":"🚩","Sorte":"🎁","Imposto":"💸","Prisão (visita)":"🚔","Vá p/ prisão":"🚨","Descanso":"🏖️","Feira":"🧺","Porto":"⚓"}[n]||["🏠","🌙","🏡","☀️","🌸","🌷","🍊","🥭","💎","🔥","🌳","🏰"][B.slice(0,i).filter(x=>x[2]!=null&&x[2]!==9).length]);
+  const lugar=i=>i<7?[7,7-i]:i<13?[13-i,1]:i<19?[1,i-11]:[i-17,7];
+  const at=g.pos[c],dono=g.dono[at],D=["⚀","⚁","⚂","⚃","⚄","⚅"];
+  h+=`<div class="board">${B.map(([n,pr,cor],i)=>`<div class="sp" style="grid-area:${lugar(i).join("/")};${CORES[cor]?"border-color:"+CORES[cor]:""}"><i>${g.casas[i]===5?"🏨":g.casas[i]?"🏠".repeat(1)+g.casas[i]:ic(n,i)}</i>${pr?"$"+pr:n.split(" ")[0]}${g.dono[i]?" "+peao(g.order.indexOf(g.dono[i])):""}<div class="tk">${g.order.map((p,k)=>g.pos[p]===i&&!g.out[p]?peao(k):"").join("")}</div></div>`).join("")}
+  <div class="meio"><b>💰 MAGNATA 💰</b><div class="dado">${g.dados?g.dados.map(x=>D[x-1]).join(" "):"🎲"}</div>📍 ${B[at][0]}${B[at][1]?" · $"+B[at][1]:""}${dono?"<br>Dono: "+P(dono):""}</div></div>
+  <div class="card big">${g.fase==="fim"?"🎊🏆 Fim de jogo 🏆🎊":"Vez de "+peao(g.turn)+" "+P(c)}<p style="font-size:.75em">${esc(V.log)}</p>`;
   if(meu&&g.fase==="rolar")h+=bt("🎲 Rolar dados","rolar");
-  if(meu&&g.fase==="comprar")h+=bt(`Comprar por $${B[g.pos[pid]][1]}`,"comprar")+bt("Não comprar","fim");
-  if(meu&&g.fase==="fim_vez")h+=bt("Terminar vez","fim");
-  if(meu&&g.fase!=="fim")for(const i in g.dono)if(g.dono[i]===pid&&B[i][2]!==9&&grupo(B[i][2]).every(j=>g.dono[j]===pid)&&(g.casas[i]||0)<5)h+=bt(`🏗️ ${(g.casas[i]||0)===4?"Hotel":"Casa"} em ${B[i][0]} $${B[i][1]/2}`,"casa",i);
-  if(host&&!meu&&g.fase!=="fim")h+=bt("Pular vez","pular");
-  h+=`</div><div class="card">${g.order.map((i,k)=>`${k+1}. ${P(i)}: $${g.din[i]}${g.out[i]?" (faliu)":""}`).join("<br>")}</div><div class="grid">${B.map(([n,pr,cor],i)=>`<div class="sp" style="border-color:${CORES[cor]||(cor===9?"#888":"transparent")}">${n}${pr?" $"+pr:""}<br>${g.dono[i]?"👤"+P(g.dono[i]):""} ${g.casas[i]===5?"🏨":"🏠".repeat(g.casas[i]||0)}<br>${g.order.map((p,k)=>g.pos[p]===i&&!g.out[p]?"🔵"+(k+1):"").join("")}</div>`).join("")}</div>`}
+  if(meu&&g.fase==="comprar")h+=bt(`🛒 Comprar por $${B[at][1]}`,"comprar")+bt("Agora não","fim");
+  if(meu&&g.fase==="fim_vez")h+=bt("✅ Terminar vez","fim");
+  if(meu&&g.fase!=="fim")for(const i in g.dono)if(g.dono[i]===pid&&B[i][2]!==9&&grupo(B[i][2]).every(j=>g.dono[j]===pid)&&(g.casas[i]||0)<5)h+=bt(`🏗️ ${g.casas[i]===4?"Hotel":"Casa"} em ${B[i][0]} $${B[i][1]/2}`,"casa",i);
+  if(host&&!meu&&g.fase!=="fim")h+=bt("⏭️ Pular vez","pular");
+  h+=`</div><div class="card">${g.order.map((i,k)=>`<div class="jog ${k===g.turn?"vez":""}"><span>${peao(k)} ${P(i)}${g.out[i]?" 💀":""}</span><span>💵 $${g.din[i]}</span></div><small>${Object.keys(g.dono).filter(j=>g.dono[j]===i).map(j=>B[j][0]).join(" · ")}</small>`).join("")}</div>`}
  if(g&&host)h+=bt("⬅ Voltar ao menu","sair");
  app.innerHTML=h}
 login();
