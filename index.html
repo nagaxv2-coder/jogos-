@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sala de Jogos</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
+<script>onerror=(m,f,l)=>{document.body.insertAdjacentText("afterbegin","Erro: "+m+" (linha "+l+") ")}</script>
+<style>
+:root{color-scheme:light dark;--bg:#f4f2fb;--c:#fff;--t:#1d1a2b;--a:#6c3df4}
+@media(prefers-color-scheme:dark){:root{--bg:#14121f;--c:#221f33;--t:#eee}}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--t)}
+main{max-width:520px;margin:auto;padding:12px}
+.card{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}
+button,input{font:inherit;border-radius:10px;border:0;padding:11px;margin:4px 0;box-sizing:border-box}
+button{background:var(--a);color:#fff;cursor:pointer}
+input{width:100%;border:1px solid #8886;background:var(--c);color:var(--t)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.sp{background:var(--c);border-radius:6px;padding:4px;font-size:11px;min-height:54px;border-top:6px solid transparent;overflow:hidden}
+h2,h3{margin:4px 0}.big{font-size:1.4em;text-align:center}
+</style></head><body><main id="app"></main>
+<script>
+const SENHA="12345", $=id=>document.getElementById(id), app=$("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const rnd=a=>a[Math.random()*a.length|0];
+let pid; try{pid=localStorage.pid||(localStorage.pid=Math.random().toString(36).slice(2))}catch(e){pid=Math.random().toString(36).slice(2)}
+let peer, host=false, conn, conns={}, S, V, nome="", code="";
+
+function login(){app.innerHTML=`<div class="card"><h2>🔒 Sala de Jogos</h2><input id="s" type="password" placeholder="Senha"><button onclick="$('s').value===SENHA?lobby():alert('Senha errada')">Entrar</button></div>`}
+function lobby(){app.innerHTML=`<div class="card"><h2>🎮 Entrar</h2><input id="n" maxlength="14" placeholder="Seu nome"><button onclick="criar()">Criar sala</button><hr><input id="c" maxlength="4" placeholder="Código da sala"><button onclick="entrar()">Entrar na sala</button></div>`}
+const getNome=()=>{nome=$("n").value.trim();if(!nome)alert("Digite seu nome");return nome};
+const ID=c=>"sala-felipe-jogos-"+c;
+
+function semPeer(){if(window.Peer)return false;alert("A conexão não carregou. Abra o site publicado no Chrome ou Safari, com internet.");return true}
+function criar(){if(semPeer()||!getNome())return;host=true;code=String(1000+Math.random()*9000|0);
+ S={players:[{id:pid,nome,on:1}],game:null,log:""};app.innerHTML="<p>Criando sala…</p>";
+ peer=new Peer(ID(code));peer.on("open",sync);
+ peer.on("error",e=>alert("Erro de conexão: "+e.type));
+ peer.on("connection",c=>{c.on("data",m=>{
+   if(m.a==="join"){conns[m.id]=c;c.pid=m.id;let p=S.players.find(x=>x.id===m.id);
+     if(p){p.on=1}else S.players.push({id:m.id,nome:String(m.nome).slice(0,14),on:1});sync()}
+   else if(c.pid)act(c.pid,m)});
+  c.on("close",()=>{if(conns[c.pid]!==c)return;let p=S.players.find(x=>x.id===c.pid);if(p)p.on=0;sync()})})}
+function entrar(){if(semPeer()||!getNome())return;code=$("c").value.trim();app.innerHTML="<p>Conectando…</p>";
+ peer=new Peer();peer.on("error",()=>{alert("Sala não encontrada");lobby()});
+ peer.on("open",()=>{conn=peer.connect(ID(code),{reliable:true});
+  conn.on("open",()=>conn.send({a:"join",id:pid,nome}));
+  conn.on("data",v=>{V=v;render()});
+  conn.on("close",()=>{alert("Conexão com o dono da sala caiu");lobby()})})}
+const send=(a,v)=>host?act(pid,{a,v}):conn.send({a,v});
+
+// ===== dados =====
+const CORES=["#a0522d","#4fc3f7","#e91e63","#ff9800","#e53935","#43a047"];
+const B=[["Início"],["Rua do Sapo",60,0],["Sorte"],["Beco da Lua",80,0],["Imposto"],["Vila Azul",100,1],["Praça Sol",120,1],["Prisão (visita)"],
+["Av. Rosa",140,2],["Sorte"],["Jardim Pink",160,2],["Feira",150,9],["Descanso"],["Rua Laranja",200,3],["Sorte"],["Av. Manga",220,3],
+["Porto",150,9],["Rua Rubi",260,4],["Vá p/ prisão"],["Av. Fogo",280,4],["Sorte"],["Parque Verde",350,5],["Imposto"],["Mansão Felipe",400,5]];
+const SORTE=[["Achou dinheiro na rua",100],["Ganhou um sorteio",200],["Multa de trânsito",-80],["Conta do celular",-60],["Aniversário: presente",150],["Conserto do carro",-120]];
+const VERD=["Qual foi seu maior mico?","Qual app você mais usa escondido?","Qual mentira boba você já contou?","Quem do grupo sobreviveria num apocalipse?","Qual seu medo mais estranho?","Qual música você tem vergonha de gostar?","Qual foi a pior comida que você fingiu gostar?","Qual apelido você detesta?"];
+const DES=["Imite alguém do grupo","Cante um refrão bem alto","Fale sem usar a letra A por 1 minuto","Faça uma dancinha por 20 segundos","Imite um animal até adivinharem","Fale como narrador de futebol","Faça uma careta e segure 10 segundos","Elogie cada jogador"];
+const PAL={Lugar:["Praia","Escola","Hospital","Cinema","Aeroporto","Circo"],Comida:["Pizza","Sushi","Brigadeiro","Feijoada","Sorvete"],Animal:["Gato","Elefante","Pinguim","Tubarão","Girafa"],Objeto:["Celular","Guarda-chuva","Violão","Geladeira","Escova de dentes"]};
+
+// ===== lógica (roda no celular do dono) =====
+const nm=id=>S.players.find(p=>p.id===id)?.nome||"?";
+const ativos=()=>S.players.filter(p=>p.on).map(p=>p.id);
+function act(id,{a,v}){const g=S.game;
+ if(a==="start"&&id===pid){const ids=ativos();
+  if(v==="mono"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");
+   S.game={t:v,order:ids,turn:0,fase:"rolar",pos:{},din:{},dono:{},casas:{},skip:{},out:{}};ids.forEach(i=>{S.game.pos[i]=0;S.game.din[i]=1500});S.log="Jogo começou!"}
+  if(v==="vd")S.game={t:v,order:ids,turn:0,card:null};
+  if(v==="imp"){if(ids.length<3)return aviso("Precisa de 3+ jogadores");const cat=rnd(Object.keys(PAL));S.game={t:v,order:ids,cat,word:rnd(PAL[cat]),imp:rnd(ids),votos:{},fim:null}}
+ }else if(a==="sair"&&id===pid)S.game=null;
+ else if(!g)return;
+ else if(g.t==="vd"){const cur=g.order[g.turn];if(id!==cur&&id!==pid)return;
+  if(a==="pick"&&!g.card)g.card=[v,rnd(v==="Verdade"?VERD:DES)];
+  if(a==="next"){g.turn=(g.turn+1)%g.order.length;g.card=null}}
+ else if(g.t==="imp"){if(a==="voto"&&!g.fim&&g.order.includes(id)&&g.order.includes(v))g.votos[id]=v;
+  const todos=g.order.filter(i=>ativos().includes(i)).every(i=>g.votos[i]);
+  if((a==="voto"&&todos)||(a==="apurar"&&id===pid)){const n={};Object.values(g.votos).forEach(x=>n[x]=(n[x]||0)+1);
+   const s=Object.entries(n).sort((x,y)=>y[1]-x[1]);g.fim=s[0]&&s[0][0]===g.imp&&s[1]?.[1]!==s[0][1]?"Pegaram o impostor! 🎉":"O impostor venceu! 😈"}}
+ else mono(g,id,a,v);
+ sync()}
+function aviso(t){S.log=t;alert(t);sync()}
+const grupo=c=>B.map((s,i)=>s[2]===c?i:-1).filter(i=>i>=0);
+const completo=(g,i,id)=>grupo(B[i][2]).every(j=>g.dono[j]===id);
+function paga(g,id,val,para){while(g.din[id]<val){const i=Object.keys(g.casas).find(i=>g.dono[i]===id&&g.casas[i]>0);if(i===undefined)break;g.casas[i]--;g.din[id]+=B[i][1]/4}
+ const p=Math.min(val,g.din[id]);g.din[id]-=val;if(para)g.din[para]+=p;
+ if(g.din[id]<0){g.out[id]=1;g.din[id]=0;for(const i in g.dono)if(g.dono[i]===id){delete g.dono[i];delete g.casas[i]}S.log+=` ${nm(id)} faliu!`}}
+function passa(g){const vivos=g.order.filter(i=>!g.out[i]);if(vivos.length<2){g.fase="fim";S.log+=` 🏆 ${nm(vivos[0])} venceu!`;return}
+ for(let k=0;k<20;k++){g.turn=(g.turn+1)%g.order.length;const i=g.order[g.turn];if(g.out[i])continue;if(g.skip[i]){g.skip[i]=0;continue}break}g.fase="rolar"}
+function mono(g,id,a,v){const cur=g.order[g.turn];
+ if(a==="pular"&&id===pid&&g.fase!=="fim"){S.log=`Vez de ${nm(cur)} pulada.`;return passa(g)}
+ if(id!==cur||g.fase==="fim")return;
+ if(a==="rolar"&&g.fase==="rolar"){const d=1+(Math.random()*6|0)+1+(Math.random()*6|0);let p=g.pos[id]+d;
+  if(p>=B.length){p-=B.length;g.din[id]+=200}g.pos[id]=p;const [n,preco,c]=B[p];S.log=`${nm(id)} tirou ${d} e caiu em ${n}.`;g.fase="fim_vez";
+  if(preco){const o=g.dono[p];if(!o)g.fase="comprar";else if(o!==id){
+     const nivel=g.casas[p]||0;let al=c===9?grupo(9).filter(j=>g.dono[j]===o).length*40:preco/10*[1,5,12,25,35,45][nivel];if(c!==9&&!nivel&&completo(g,p,o))al*=2;
+     S.log+=` Pagou $${al} de aluguel para ${nm(o)}.`;paga(g,id,al,o)}}
+  else if(n==="Sorte"){const [t,x]=rnd(SORTE);S.log+=` ${t}: ${x>0?"+":"-"}$${Math.abs(x)}`;x>0?g.din[id]+=x:paga(g,id,-x)}
+  else if(n==="Imposto")paga(g,id,100);
+  else if(n==="Vá p/ prisão"){g.pos[id]=7;g.skip[id]=1;S.log+=" Perde a próxima vez."}
+  if(g.out[id])passa(g)}
+ if(a==="comprar"&&g.fase==="comprar"){const p=g.pos[id];if(g.din[id]>=B[p][1]){g.din[id]-=B[p][1];g.dono[p]=id;S.log=`${nm(id)} comprou ${B[p][0]}.`;g.fase="fim_vez"}}
+ if(a==="casa"){const i=+v,n=g.casas[i]||0,custo=B[i]?.[1]/2;if(g.dono[i]===id&&B[i][2]!==9&&completo(g,i,id)&&n<5&&g.din[id]>=custo){g.din[id]-=custo;g.casas[i]=n+1;S.log=`${nm(id)} construiu em ${B[i][0]}.`}}
+ if(a==="fim"&&g.fase!=="rolar")passa(g)}
+
+// ===== envio e tela =====
+function view(id){const s=JSON.parse(JSON.stringify(S)),g=s.game;
+ if(g?.t==="imp"){const eh=g.imp===id;g.eu=!g.order.includes(id)?"Espere a próxima rodada":eh?"🕵️ Você é o IMPOSTOR!":"Palavra: "+g.word;
+  g.meu=g.votos[id];g.n=Object.keys(g.votos).length;delete g.votos;if(!g.fim){delete g.word;delete g.imp}}
+ return s}
+function sync(){for(const id in conns)if(conns[id].open)conns[id].send(view(id));V=view(pid);render()}
+const bt=(t,a,v="")=>`<button onclick="send('${a}','${v}')">${t}</button> `;
+function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"?");
+ let h=`<div class="card"><b>Sala ${esc(code)}</b> · ${V.players.map(p=>esc(p.nome)+(p.on?"":" (off)")).join(", ")}</div>`;
+ if(!g)h+=`<div class="card"><h2>Jogos</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp"):"Esperando o dono da sala escolher…"}</div>`;
+ else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
+  h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
+ else if(g.t==="imp"){h+=`<div class="card big">Categoria: ${g.cat}<p><b>${g.eu}</b></p></div><div class="card">`;
+  if(g.fim)h+=`<h3>${g.fim}</h3>Impostor: ${P(g.imp)}<br>Palavra: ${g.word}<br>${host?bt("Nova rodada","start","imp"):""}`;
+  else h+=`Cada um fala uma dica, depois votem (${g.n} votos):<br>${g.order.filter(i=>i!==pid).map(i=>`<button onclick="send('voto','${esc(i)}')">${g.meu===i?"✔ ":""}${P(i)}</button> `).join("")}${host?"<br>"+bt("Encerrar votação","apurar"):""}`;
+  h+="</div>"}
+ else{const c=g.order[g.turn],meu=c===pid;
+  h+=`<div class="card">${esc(V.log)}<h3>${g.fase==="fim"?"Fim de jogo":"Vez de "+P(c)}</h3>`;
+  if(meu&&g.fase==="rolar")h+=bt("🎲 Rolar dados","rolar");
+  if(meu&&g.fase==="comprar")h+=bt(`Comprar por $${B[g.pos[pid]][1]}`,"comprar")+bt("Não comprar","fim");
+  if(meu&&g.fase==="fim_vez")h+=bt("Terminar vez","fim");
+  if(meu&&g.fase!=="fim")for(const i in g.dono)if(g.dono[i]===pid&&B[i][2]!==9&&grupo(B[i][2]).every(j=>g.dono[j]===pid)&&(g.casas[i]||0)<5)h+=bt(`🏗️ ${(g.casas[i]||0)===4?"Hotel":"Casa"} em ${B[i][0]} $${B[i][1]/2}`,"casa",i);
+  if(host&&!meu&&g.fase!=="fim")h+=bt("Pular vez","pular");
+  h+=`</div><div class="card">${g.order.map((i,k)=>`${k+1}. ${P(i)}: $${g.din[i]}${g.out[i]?" (faliu)":""}`).join("<br>")}</div><div class="grid">${B.map(([n,pr,cor],i)=>`<div class="sp" style="border-color:${CORES[cor]||(cor===9?"#888":"transparent")}">${n}${pr?" $"+pr:""}<br>${g.dono[i]?"👤"+P(g.dono[i]):""} ${g.casas[i]===5?"🏨":"🏠".repeat(g.casas[i]||0)}<br>${g.order.map((p,k)=>g.pos[p]===i&&!g.out[p]?"🔵"+(k+1):"").join("")}</div>`).join("")}</div>`}
+ if(g&&host)h+=bt("⬅ Voltar ao menu","sair");
+ app.innerHTML=h}
+login();
+</script></body></html>
