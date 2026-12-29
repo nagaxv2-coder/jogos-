@@ -57,6 +57,17 @@ const VERD=["Quem da sala você menos levaria para uma viagem? Por quê?","Qual 
 const DES=["Deixe o grupo escolher um emoji para mandar ao último contato","Leia em voz alta sua última pesquisa na internet","Mostre a última foto da sua galeria","Mande um áudio cantando para alguém que o grupo escolher","Deixe alguém escrever seu status por 10 minutos","Faça uma declaração dramática para um objeto","Imite a pessoa à sua direita até alguém rir","Fale o que acha de cada um, sem filtro mas sem ofender","Mostre seu histórico de músicas recentes","Ligue para um amigo e diga que virou vendedor de pamonha"];
 const PAL={Lugar:["Praia","Escola","Hospital","Cinema","Aeroporto","Circo"],Comida:["Pizza","Sushi","Brigadeiro","Feijoada","Sorvete"],Animal:["Gato","Elefante","Pinguim","Tubarão","Girafa"],Objeto:["Celular","Guarda-chuva","Violão","Geladeira","Escova de dentes"]};
 
+const PARES=[["Barato","Caro"],["Frio","Quente"],["Chato","Divertido"],["Fácil","Difícil"],["Feio","Bonito"],["Inútil","Útil"],["Fraco","Forte"],["Pequeno","Grande"],["Ruim de comer","Delicioso"],["Nada assustador","Apavorante"],["Fora de moda","Na moda"],["Lento","Rápido"]];
+const alvo=()=>5+(Math.random()*91|0); let mira=50;
+function medidor(s){const xy=(v,r)=>{const a=Math.PI*(1-v/100);return (100+r*Math.cos(a))+" "+(100-r*Math.sin(a))},fatia=(d,c)=>`<path fill="${c}" d="M100 100L${xy(Math.max(0,s-d),90)}A90 90 0 0 1 ${xy(Math.min(100,s+d),90)}Z"/>`;
+ return `<svg viewBox="0 0 200 105" width="100%"><path fill="#8883" d="M10 100A90 90 0 0 1 190 100Z"/>${s==null?"":fatia(16,"#7cc7b5")+fatia(10,"#ffc93c")+fatia(4,"#f4572b")}<line id="ag" x1="100" y1="100" x2="100" y2="18" stroke="currentColor" stroke-width="3" transform="rotate(${mira*1.8-90} 100 100)"/></svg>`}
+
+const TEMAS=["sabores de pizza","marcas de carro","animais marinhos","frutas","países","times de futebol","sabores de sorvete","coisas de cozinha","profissões","desenhos animados","apps de celular","partes do corpo"];
+const CAT=["Nome","Animal","Cidade/País","Comida","Objeto","Cor"];
+let resp=[],rodada="",ate=0;
+setInterval(()=>{const e=$("tm");if(e)e.textContent=Math.max(0,Math.ceil((ate-Date.now())/1000))},300);
+const nova=g=>Object.assign(g,{letra:rnd([..."ABCDEFGILMNOPRSTV"]),fase:"joga",ans:{},res:null,r:Math.random().toString(36).slice(2)});
+
 // ===== lógica (roda no celular do dono) =====
 const nm=id=>S.players.find(p=>p.id===id)?.nome||"?";
 const ativos=()=>S.players.filter(p=>p.on).map(p=>p.id);
@@ -66,11 +77,32 @@ function act(id,{a,v}){const g=S.game;
    S.game={t:v,order:ids,turn:0,fase:"rolar",pos:{},din:{},dono:{},casas:{},skip:{},out:{}};ids.forEach(i=>{S.game.pos[i]=0;S.game.din[i]=1500});S.log="Jogo começou!"}
   if(v==="vd")S.game={t:v,order:ids,turn:0,card:null};
   if(v==="imp"){if(ids.length<3)return aviso("Precisa de 3+ jogadores");const cat=rnd(Object.keys(PAL));S.game={t:v,order:ids,cat,word:rnd(PAL[cat]),imp:rnd(ids),votos:{},fim:null}}
+  if(v==="palp"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game={t:v,order:ids,turn:0,q:rnd(PARES),sec:alvo(),dica:false,palp:{},pts:{},fim:false}}
+  if(v==="duv"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game={t:v,order:ids,turn:0,tema:rnd(TEMAS),n:0,quem:null,duv:null,conta:0,ate:0,res:"",pts:{}}}
+  if(v==="stop"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game=nova({t:v,order:ids,pts:{}})}
  }else if(a==="sair"&&id===pid)S.game=null;
  else if(!g)return;
  else if(g.t==="vd"){const cur=g.order[g.turn];if(id!==cur&&id!==pid)return;
   if(a==="pick"&&!g.card)g.card=[v,rnd(v==="Verdade"?VERD:DES)];
   if(a==="next"){g.turn=(g.turn+1)%g.order.length;g.card=null}}
+ else if(g.t==="palp"){const cur=g.order[g.turn],n=+v;
+  if(a==="dica"&&id===cur)g.dica=true;
+  if(a==="num"&&!g.fim&&g.dica&&id!==cur&&g.order.includes(id)&&n>=0&&n<=100)g.palp[id]=n;
+  const outros=g.order.filter(i=>i!==cur&&ativos().includes(i));
+  if(!g.fim&&Object.keys(g.palp).length&&(outros.every(i=>i in g.palp)||(a==="apurar"&&id===pid))){g.fim=true;let top=0;for(const i in g.palp){const d=Math.abs(g.palp[i]-g.sec),p=d<=4?5:d<=10?3:d<=16?1:0;g.pts[i]=(g.pts[i]||0)+p;top=Math.max(top,p)}g.pts[cur]=(g.pts[cur]||0)+top}
+  if(a==="next"&&(id===cur||id===pid)){g.turn=(g.turn+1)%g.order.length;g.q=rnd(PARES);g.sec=alvo();g.dica=false;g.palp={};g.fim=false}}
+ else if(g.t==="duv"){const cur=g.order[g.turn],juiz=id===g.duv||id===pid;
+  if((a==="sobe"||a==="duvido")&&id===cur&&!g.duv&&!g.res){if(a==="sobe"){g.n+=+v===2?2:1;g.quem=id;g.turn=(g.turn+1)%g.order.length}else if(g.quem){g.duv=id;g.ate=Date.now()+30000}}
+  const acaba=ok=>{const w=ok?g.quem:g.duv;g.pts[w]=(g.pts[w]||0)+1;g.res=`${nm(g.quem)} ${ok?"conseguiu":"não conseguiu"}! Ponto para ${nm(w)}.`};
+  if(g.duv&&!g.res&&juiz){if(a==="mais"){g.conta++;if(g.conta>=g.n)acaba(true)}if(a==="menos"&&g.conta)g.conta--;if(a==="falhou")acaba(false)}
+  if(a==="next"&&(g.res||id===pid)){g.turn=(g.turn+1)%g.order.length;Object.assign(g,{tema:rnd(TEMAS),n:0,quem:null,duv:null,conta:0,res:""})}}
+ else if(g.t==="stop"){
+  if(a==="stop"&&g.fase==="joga"&&g.order.includes(id)){g.fase="colhe";S.log=nm(id)+" gritou STOP!"}
+  if(a==="resp"&&g.fase==="colhe"&&g.order.includes(id)){const x=JSON.parse(v);g.ans[id]=CAT.map((_,i)=>String(x[i]||"").trim().slice(0,30))}
+  if(g.fase==="colhe"&&(g.order.filter(i=>ativos().includes(i)).every(i=>g.ans[i])||(a==="apurar"&&id===pid))){g.fase="fim";g.res={};
+   const lim=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+   for(const i in g.ans){let p=0;g.ans[i].forEach((t,k)=>{if(t&&lim(t)[0]===g.letra)p+=Object.keys(g.ans).some(j=>j!==i&&lim(g.ans[j][k])===lim(t))?5:10});g.res[i]=p;g.pts[i]=(g.pts[i]||0)+p}}
+  if(a==="next"&&id===pid&&g.fase==="fim")nova(g)}
  else if(g.t==="imp"){if(a==="voto"&&!g.fim&&g.order.includes(id)&&g.order.includes(v))g.votos[id]=v;
   const todos=g.order.filter(i=>ativos().includes(i)).every(i=>g.votos[i]);
   if((a==="voto"&&todos)||(a==="apurar"&&id===pid)){const n={};Object.values(g.votos).forEach(x=>n[x]=(n[x]||0)+1);
@@ -105,14 +137,39 @@ function mono(g,id,a,v){const cur=g.order[g.turn];
 function view(id){const s=JSON.parse(JSON.stringify(S)),g=s.game;
  if(g?.t==="imp"){const eh=g.imp===id;g.eu=!g.order.includes(id)?"Espere a próxima rodada":eh?"🕵️ Você é o IMPOSTOR!":"Palavra: "+g.word;
   g.meu=g.votos[id];g.n=Object.keys(g.votos).length;delete g.votos;if(!g.fim){delete g.word;delete g.imp}}
+ if(g?.t==="palp"){g.meu=g.palp[id];g.n=Object.keys(g.palp).length;if(!g.fim){if(id!==g.order[g.turn])delete g.sec;delete g.palp}}
+ if(g?.t==="duv")g.resta=Math.max(0,(g.ate-Date.now())/1000);
+ if(g?.t==="stop"){g.enviei=!!g.ans[id];if(g.fase!=="fim")delete g.ans}
  return s}
 function sync(){for(const id in conns)if(conns[id].open)conns[id].send(view(id));V=view(pid);render()}
 const bt=(t,a,v="")=>`<button onclick="send('${a}','${v}')">${t}</button> `;
 function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"?");
  let h=`<div class="card"><b>Sala ${esc(code)}</b> · ${V.players.map(p=>esc(p.nome)+(p.on?"":" (off)")).join(", ")}</div>`;
- if(!g)h+=`<div class="card"><h2>Jogos</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp"):"Esperando o dono da sala escolher…"}</div>`;
+ if(!g)h+=`<div class="card"><h2>Jogos</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp")+bt("📊 Palpitômetro","start","palp")+bt("🤨 Duvido!","start","duv")+bt("✋ Dedonha","start","stop"):"Esperando o dono da sala escolher…"}</div>`;
  else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
   h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
+ else if(g.t==="palp"){const c=g.order[g.turn],dono=c===pid,joga=!dono&&g.order.includes(pid)&&g.dica&&!g.fim;
+  h+=`<div class="card big">Dica de <b>${P(c)}</b>${medidor(g.sec)}<b>⬅ ${g.q[0]} · ${g.q[1]} ➡</b><br>`;
+  if(g.fim)h+=Object.keys(g.palp).map(i=>{const d=Math.abs(g.palp[i]-g.sec);return `${P(i)}: ${d<=4?5:d<=10?3:d<=16?1:0} ponto(s)`}).join("<br>")+"<br>";
+  else if(dono)h+=g.dica?`Palpites: ${g.n}`:"Só você vê o alvo. Fale uma dica que fique nesse ponto.<br>"+bt("Já dei a dica","dica");
+  else if(joga)h+=`<input type="range" min="0" max="100" value="${mira}" oninput="mira=+this.value;$('ag').setAttribute('transform','rotate('+(mira*1.8-90)+' 100 100)')"><button onclick="send('num',mira)">Enviar palpite</button>${g.meu==null?"":"<br>Enviado ✔"}`;
+  else h+="Esperando a dica…";
+  if(!g.fim&&host&&g.n)h+="<br>"+bt("Revelar","apurar");
+  if(dono||host)h+="<br>"+bt("Próxima rodada","next");
+  h+=`</div><div class="card"><b>Pontos</b><br>${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join("<br>")}</div>`}
+ else if(g.t==="duv"){const c=g.order[g.turn];
+  h+=`<div class="card big">Quantos <b>${g.tema}</b>?<p>${g.quem?P(g.quem)+" disse "+g.n:"Comece a aposta"}</p>`;
+  if(g.res)h+=esc(g.res)+"<br>"+bt("Próxima rodada","next");
+  else if(g.duv){ate=Date.now()+g.resta*1000;h+=`${P(g.duv)} duvidou!<h2><span id="tm">${Math.ceil(g.resta)}</span>s</h2>${P(g.quem)}, fale em voz alta.<h2>${g.conta} de ${g.n}</h2>${g.duv===pid||host?bt("+1 certa","mais")+bt("-1","menos")+bt("Não conseguiu","falhou"):""}`}
+  else h+=`Vez de ${P(c)}<br>${c===pid?bt("Aposto "+(g.n+1),"sobe",1)+bt("Aposto "+(g.n+2),"sobe",2)+(g.quem?bt("🤨 Duvido!","duvido"):""):""}`;
+  if(host&&!g.res)h+="<br>"+bt("Pular rodada","next");
+  h+=`</div><div class="card">${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join("<br>")}</div>`}
+ else if(g.t==="stop"){if(rodada!==g.r){rodada=g.r;resp=[]}const joga=g.order.includes(pid);
+  h+=`<div class="card"><h2>Letra ${g.letra}</h2>`;
+  if(g.fase==="joga")h+=joga?CAT.map((c,i)=>`<input placeholder="${c}" value="${esc(resp[i]||"")}" oninput="resp[${i}]=this.value">`).join("")+bt("✋ STOP!","stop"):"Espere a próxima rodada";
+  else if(g.fase==="colhe"){h+=esc(V.log)+" Juntando respostas…"+(host?bt("Apurar","apurar"):"");if(joga&&!g.enviei)setTimeout(()=>send("resp",JSON.stringify(resp)))}
+  else h+=Object.keys(g.ans).map(i=>`<p><b>${P(i)} +${g.res[i]}</b><br>${CAT.map((c,k)=>c+": "+esc(g.ans[i][k]||"-")).join(" · ")}</p>`).join("")+(host?bt("Próxima letra","next"):"");
+  h+=`</div><div class="card">${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join("<br>")}</div>`}
  else if(g.t==="imp"){h+=`<div class="card big">Categoria: ${g.cat}<p><b>${g.eu}</b></p></div><div class="card">`;
   if(g.fim)h+=`<h3>${g.fim}</h3>Impostor: ${P(g.imp)}<br>Palavra: ${g.word}<br>${host?bt("Nova rodada","start","imp"):""}`;
   else h+=`Cada um fala uma dica, depois votem (${g.n} votos):<br>${g.order.filter(i=>i!==pid).map(i=>`<button onclick="send('voto','${esc(i)}')">${g.meu===i?"✔ ":""}${P(i)}</button> `).join("")}${host?"<br>"+bt("Encerrar votação","apurar"):""}`;
