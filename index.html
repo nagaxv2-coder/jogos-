@@ -21,7 +21,18 @@ input{width:100%;background:#fff;color:#222}input[type=range]{padding:0;accent-c
 .meio{grid-area:2/2/7/7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:14px}.meio b{font-size:20px;color:#fde047}
 .dado{font-size:56px;line-height:1}.jog{display:flex;justify-content:space-between;padding:8px 12px;margin:5px 0;border-radius:12px;background:#0004}.vez{background:#fde047;color:#222;font-weight:700}
 h2,h3{margin:4px 0}.big{font-size:1.35em;text-align:center}
-</style></head><body><main id="app"></main>
+.board{grid-template-rows:repeat(7,62px);transform:perspective(900px) rotateX(10deg);border-width:6px;box-shadow:0 14px 0 #92400e,0 24px 30px #0008;background:radial-gradient(#22a35a,#14532d);margin-bottom:26px}
+.sp{overflow:visible;box-shadow:0 3px 0 #a8a29e}.tk{display:flex;justify-content:center;align-items:flex-end;bottom:2px;pointer-events:none;z-index:2}
+.pn{width:30px;height:42px;flex:none;margin:0 -10px;filter:drop-shadow(2px 4px 2px #0009)}.jog .pn,.big .pn{margin:0 4px;vertical-align:middle;width:24px;height:34px}
+.dono{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #222}
+.dado{background:#fff;color:#111;border-radius:14px;padding:0 10px 6px;margin:4px;box-shadow:0 6px 0 #9ca3af}
+.card{border-color:#fde047aa;box-shadow:0 0 14px #f472b655,0 8px 20px #0005}
+.flags{height:22px;background:linear-gradient(135deg,#f43f5e 25%,transparent 25%) 0 0/24px 44px,linear-gradient(225deg,#f43f5e 25%,transparent 25%) 0 0/24px 44px,#fde047;border-radius:6px}
+.fx{position:fixed;bottom:-50px;font-size:28px;opacity:.55;pointer-events:none;animation:sobe 14s linear infinite}@keyframes sobe{to{transform:translateY(-115vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fx,.tk{animation:none}}
+.cor0{background:#dc2626}.cor1{background:#ca8a04}.cor2{background:#16a34a}.cor3{background:#2563eb}.cor4{background:conic-gradient(#dc2626,#ca8a04,#16a34a,#2563eb,#dc2626)}
+button.uno{width:58px;height:86px;padding:0;border:4px solid #fff;font-size:22px;text-shadow:0 2px 3px #000;box-shadow:0 5px 8px #0008;vertical-align:middle}button.uno:disabled{opacity:.45}
+</style></head><body><div class="flags"></div><main id="app"></main><div id="fx"></div>
 <script>
 const SENHA="12345", $=id=>document.getElementById(id), app=$("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -73,6 +84,10 @@ let resp=[],rodada="",ate=0;
 setInterval(()=>{const e=$("tm");if(e)e.textContent=Math.max(0,Math.ceil((ate-Date.now())/1000))},300);
 const nova=g=>Object.assign(g,{letra:rnd([..."ABCDEFGILMNOPRSTV"]),fase:"joga",ans:{},res:null,r:Math.random().toString(36).slice(2)});
 
+const sorteia=()=>Math.random()<.08?[4,rnd(["★","+4"])]:[Math.random()*4|0,rnd(["0","1","2","3","4","5","6","7","8","9","1","2","3","4","5","6","7","8","9","+2","+2","⊘","⊘","⇄","⇄"])];
+const serve=(g,c)=>c[0]===4||c[0]===g.cor||c[1]===g.topo[1];
+const NOMECOR=["Vermelho","Amarelo","Verde","Azul"]; let escolhe=null;
+
 // ===== lógica (roda no celular do dono) =====
 const nm=id=>S.players.find(p=>p.id===id)?.nome||"?";
 const ativos=()=>S.players.filter(p=>p.on).map(p=>p.id);
@@ -85,6 +100,7 @@ function act(id,{a,v}){const g=S.game;
   if(v==="palp"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game={t:v,order:ids,turn:0,q:rnd(PARES),sec:alvo(),dica:false,palp:{},pts:{},fim:false}}
   if(v==="duv"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game={t:v,order:ids,turn:0,tema:rnd(TEMAS),n:0,quem:null,duv:null,conta:0,ate:0,res:"",pts:{}}}
   if(v==="stop"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game=nova({t:v,order:ids,pts:{}})}
+  if(v==="uno"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");const c=Math.random()*4|0;S.game={t:v,order:ids,turn:0,dir:1,cor:c,topo:[c,String(Math.random()*10|0)],maos:{},comprou:false,fim:null};ids.forEach(i=>S.game.maos[i]=Array.from({length:7},sorteia));S.log="Cartas na mesa!"}
  }else if(a==="sair"&&id===pid)S.game=null;
  else if(!g)return;
  else if(g.t==="vd"){const cur=g.order[g.turn];if(id!==cur&&id!==pid)return;
@@ -108,6 +124,18 @@ function act(id,{a,v}){const g=S.game;
    const lim=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
    for(const i in g.ans){let p=0;g.ans[i].forEach((t,k)=>{if(t&&lim(t)[0]===g.letra)p+=Object.keys(g.ans).some(j=>j!==i&&lim(g.ans[j][k])===lim(t))?5:10});g.res[i]=p;g.pts[i]=(g.pts[i]||0)+p}}
   if(a==="next"&&id===pid&&g.fase==="fim")nova(g)}
+ else if(g.t==="uno"){const cur=g.order[g.turn],n=g.order.length,vai=k=>(g.turn+g.dir*k+n*4)%n,fim=k=>{g.turn=vai(k);g.comprou=false};
+  if(g.fim)return;
+  if(a==="pular"&&id===pid){S.log=`Vez de ${nm(cur)} pulada.`;fim(1)}
+  else if(id!==cur)return;
+  else if(a==="compra"&&!g.comprou){g.maos[id].push(sorteia());g.comprou=true;S.log=`${nm(id)} comprou uma carta.`}
+  else if(a==="passa"&&g.comprou)fim(1);
+  else if(a==="joga"){const [i,cor]=String(v).split(":").map(Number),m=g.maos[id],c=m[i];if(!c||!serve(g,c)||(c[0]===4&&!(cor>=0&&cor<4)))return;
+   m.splice(i,1);g.topo=c;g.cor=c[0]===4?cor:c[0];S.log=`${nm(id)} jogou ${c[1]}${c[0]===4?" e escolheu "+NOMECOR[cor]:""}.`;
+   if(!m.length){g.fim=id;return sync()}if(m.length===1)S.log+=` 📢 ${nm(id)}: ÚLTIMA CARTA!`;
+   let passo=1;const prox=g.order[vai(1)],mais=c[1]==="+2"?2:c[1]==="+4"?4:0;
+   if(mais){for(let k=0;k<mais;k++)g.maos[prox].push(sorteia());passo=2}
+   if(c[1]==="⊘")passo=2;if(c[1]==="⇄"){g.dir*=-1;if(n===2)passo=2}fim(passo)}}
  else if(g.t==="imp"){if(a==="voto"&&!g.fim&&g.order.includes(id)&&g.order.includes(v))g.votos[id]=v;
   const todos=g.order.filter(i=>ativos().includes(i)).every(i=>g.votos[i]);
   if((a==="voto"&&todos)||(a==="apurar"&&id===pid)){const n={};Object.values(g.votos).forEach(x=>n[x]=(n[x]||0)+1);
@@ -145,12 +173,13 @@ function view(id){const s=JSON.parse(JSON.stringify(S)),g=s.game;
  if(g?.t==="palp"){g.meu=g.palp[id];g.n=Object.keys(g.palp).length;if(!g.fim){if(id!==g.order[g.turn])delete g.sec;delete g.palp}}
  if(g?.t==="duv")g.resta=Math.max(0,(g.ate-Date.now())/1000);
  if(g?.t==="stop"){g.enviei=!!g.ans[id];if(g.fase!=="fim")delete g.ans}
+ if(g?.t==="uno"){g.mao=g.maos[id]||[];g.qtd={};for(const i in g.maos)g.qtd[i]=g.maos[i].length;delete g.maos}
  return s}
 function sync(){for(const id in conns)if(conns[id].open)conns[id].send(view(id));V=view(pid);render()}
 const bt=(t,a,v="")=>`<button onclick="send('${a}','${v}')">${t}</button> `;
 function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"?");
  let h=`<div class="card"><b>Sala ${esc(code)}</b> · ${V.players.map(p=>esc(p.nome)+(p.on?"":" (off)")).join(", ")}</div>`;
- if(!g)h+=`<div class="card menu"><h2>Escolha a brincadeira</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp")+bt("📊 Palpitômetro","start","palp")+bt("🤨 Duvido!","start","duv")+bt("✋ Dedonha","start","stop"):"Esperando o dono da sala escolher…"}</div>`;
+ if(!g)h+=`<div class="card menu"><h2>Escolha a brincadeira</h2>${host?bt("🏠 Magnata (estilo Monopoly)","start","mono")+bt("🔥 Verdade ou Desafio","start","vd")+bt("🕵️ Ache o Impostor","start","imp")+bt("📊 Palpitômetro","start","palp")+bt("🤨 Duvido!","start","duv")+bt("✋ Dedonha","start","stop")+bt("🃏 Uno","start","uno"):"Esperando o dono da sala escolher…"}</div>`;
  else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
   h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
  else if(g.t==="palp"){const c=g.order[g.turn],dono=c===pid,joga=!dono&&g.order.includes(pid)&&g.dica&&!g.fim;
@@ -175,15 +204,23 @@ function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"
   else if(g.fase==="colhe"){h+=esc(V.log)+" Juntando respostas…"+(host?bt("Apurar","apurar"):"");if(joga&&!g.enviei)setTimeout(()=>send("resp",JSON.stringify(resp)))}
   else h+=Object.keys(g.ans).map(i=>`<p><b>${P(i)} +${g.res[i]}</b><br>${CAT.map((c,k)=>c+": "+esc(g.ans[i][k]||"-")).join(" · ")}</p>`).join("")+(host?bt("Próxima letra","next"):"");
   h+=`</div><div class="card">${g.order.map(i=>`${P(i)}: ${g.pts[i]||0}`).join("<br>")}</div>`}
+ else if(g.t==="uno"){const c=g.order[g.turn],meu=c===pid&&!g.fim;if(!meu)escolhe=null;
+  const carta=(k,extra)=>`<button class="uno cor${k[0]}" ${extra}>${k[1]}</button>`;
+  h+=`<div class="card big">${g.fim?"🎊🏆 "+P(g.fim)+" venceu! 🏆🎊":"Vez de "+P(c)}<br>${carta(g.topo,"")}<br>Cor: <span class="dono cor${g.cor}"></span> ${NOMECOR[g.cor]}<p style="font-size:.7em">${esc(V.log)}</p>${g.order.map(i=>`<span style="font-size:.7em">${P(i)}: ${g.qtd[i]} 🃏</span>`).join(" · ")}</div><div class="card">`;
+  if(escolhe!=null)h+="Escolha a cor:<br>"+NOMECOR.map((nc,i)=>`<button class="cor${i}" onclick="const k=escolhe;escolhe=null;send('joga',k+':${i}')">${nc}</button>`).join("");
+  else h+=g.mao.map((k,i)=>carta(k,!meu||!serve(g,k)?"disabled":k[0]===4?`onclick="escolhe=${i};render()"`:`onclick="send('joga',${i})"`)).join(" ");
+  if(meu&&escolhe==null)h+="<br>"+(g.comprou?bt("Passar a vez","passa"):bt("Comprar carta","compra"));
+  if(host&&!meu&&!g.fim)h+="<br>"+bt("⏭️ Pular vez","pular");
+  if(g.fim&&host)h+="<br>"+bt("Jogar de novo","start","uno");h+="</div>"}
  else if(g.t==="imp"){h+=`<div class="card big">Categoria: ${g.cat}<p><b>${g.eu}</b></p></div><div class="card">`;
   if(g.fim)h+=`<h3>${g.fim}</h3>Impostor: ${P(g.imp)}<br>Palavra: ${g.word}<br>${host?bt("Nova rodada","start","imp"):""}`;
   else h+=`Cada um fala uma dica, depois votem (${g.n} votos):<br>${g.order.filter(i=>i!==pid).map(i=>`<button onclick="send('voto','${esc(i)}')">${g.meu===i?"✔ ":""}${P(i)}</button> `).join("")}${host?"<br>"+bt("Encerrar votação","apurar"):""}`;
   h+="</div>"}
- else{const c=g.order[g.turn],meu=c===pid,PEAO=["🐶","🐱","🦊","🐸","🐼","🦄","🐵","🐧"],peao=k=>PEAO[k%8];
+ else{const c=g.order[g.turn],meu=c===pid,COR=["#ef4444","#3b82f6","#22c55e","#eab308","#a855f7","#f97316","#ec4899","#14b8a6"],peao=k=>{const c=COR[k%8];return `<svg class="pn" viewBox="0 0 40 56"><defs><radialGradient id="p${k%8}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="#222"/></radialGradient></defs><g fill="url(#p${k%8})"><ellipse cx="20" cy="49" rx="18" ry="6"/><path d="M6 48Q17 38 15 23H25Q23 38 34 48Q20 54 6 48Z"/><ellipse cx="20" cy="24" rx="10" ry="4"/><circle cx="20" cy="13" r="11"/></g></svg>`},ponto=k=>`<span class="dono" style="background:${COR[k%8]}"></span>`;
   const ic=(n,i)=>({"Início":"🚩","Sorte":"🎁","Imposto":"💸","Prisão (visita)":"🚔","Vá p/ prisão":"🚨","Descanso":"🏖️","Feira":"🧺","Porto":"⚓"}[n]||["🏠","🌙","🏡","☀️","🌸","🌷","🍊","🥭","💎","🔥","🌳","🏰"][B.slice(0,i).filter(x=>x[2]!=null&&x[2]!==9).length]);
   const lugar=i=>i<7?[7,7-i]:i<13?[13-i,1]:i<19?[1,i-11]:[i-17,7];
   const at=g.pos[c],dono=g.dono[at],D=["⚀","⚁","⚂","⚃","⚄","⚅"];
-  h+=`<div class="board">${B.map(([n,pr,cor],i)=>`<div class="sp" style="grid-area:${lugar(i).join("/")};${CORES[cor]?"border-color:"+CORES[cor]:""}"><i>${g.casas[i]===5?"🏨":g.casas[i]?"🏠".repeat(1)+g.casas[i]:ic(n,i)}</i>${pr?"$"+pr:n.split(" ")[0]}${g.dono[i]?" "+peao(g.order.indexOf(g.dono[i])):""}<div class="tk">${g.order.map((p,k)=>g.pos[p]===i&&!g.out[p]?peao(k):"").join("")}</div></div>`).join("")}
+  h+=`<div class="board">${B.map(([n,pr,cor],i)=>`<div class="sp" style="grid-area:${lugar(i).join("/")};${CORES[cor]?"border-color:"+CORES[cor]:""}"><i>${g.casas[i]===5?"🏨":g.casas[i]?"🏠".repeat(1)+g.casas[i]:ic(n,i)}</i>${pr?"$"+pr:n.split(" ")[0]}${g.dono[i]?" "+ponto(g.order.indexOf(g.dono[i])):""}<div class="tk">${g.order.map((p,k)=>g.pos[p]===i&&!g.out[p]?peao(k):"").join("")}</div></div>`).join("")}
   <div class="meio"><b>💰 MAGNATA 💰</b><div class="dado">${g.dados?g.dados.map(x=>D[x-1]).join(" "):"🎲"}</div>📍 ${B[at][0]}${B[at][1]?" · $"+B[at][1]:""}${dono?"<br>Dono: "+P(dono):""}</div></div>
   <div class="card big">${g.fase==="fim"?"🎊🏆 Fim de jogo 🏆🎊":"Vez de "+peao(g.turn)+" "+P(c)}<p style="font-size:.75em">${esc(V.log)}</p>`;
   if(meu&&g.fase==="rolar")h+=bt("🎲 Rolar dados","rolar");
@@ -194,5 +231,6 @@ function render(){const g=V.game,P=id=>esc(V.players.find(p=>p.id===id)?.nome||"
   h+=`</div><div class="card">${g.order.map((i,k)=>`<div class="jog ${k===g.turn?"vez":""}"><span>${peao(k)} ${P(i)}${g.out[i]?" 💀":""}</span><span>💵 $${g.din[i]}</span></div><small>${Object.keys(g.dono).filter(j=>g.dono[j]===i).map(j=>B[j][0]).join(" · ")}</small>`).join("")}</div>`}
  if(g&&host)h+=bt("⬅ Voltar ao menu","sair");
  app.innerHTML=h}
+$("fx").innerHTML=["🎈","🎲","⭐","🎉","💰","🎈","✨","🃏"].map((e,i)=>`<span class="fx" style="left:${i*12+4}%;animation-delay:-${i*5%14}s">${e}</span>`).join("");
 login();
 </script></body></html>
