@@ -130,7 +130,19 @@ const carta=(k,extra="",cls="")=>{const s={"⊘":"🚫","⇄":"🔄","★":"🌈
 
 const boneco=acc=>`<svg viewBox="0 0 160 160" stroke="#221d18" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke-width="8"><path d="M40 85Q15 85 18 55M120 85Q145 90 142 115M62 120L55 142M98 120L105 142"/></g><g fill="#fffaea"><circle cx="18" cy="52" r="10"/><circle cx="142" cy="118" r="10"/><ellipse cx="48" cy="147" rx="18" ry="9"/><ellipse cx="112" cy="147" rx="18" ry="9"/></g><rect x="38" y="36" width="84" height="88" rx="20" fill="#8b5cf6" transform="rotate(-5 80 80)"/><g fill="#fff"><ellipse cx="65" cy="70" rx="11" ry="15"/><ellipse cx="94" cy="68" rx="11" ry="15"/></g><g fill="#221d18" stroke="none"><circle cx="68" cy="73" r="6"/><circle cx="96" cy="71" r="6"/></g><path d="M63 96Q81 117 99 94Z" fill="#b8452f"/><g fill="#fff" stroke="none"><circle cx="52" cy="50" r="5"/><circle cx="108" cy="46" r="5"/><circle cx="108" cy="110" r="5"/><circle cx="54" cy="113" r="5"/></g><text x="80" y="36" font-size="38" text-anchor="middle" stroke="none">${acc}</text></svg>`;
 const J=[["vd","Verdade ou Desafio","Conta o segredo ou paga o mico.","2+","🔥","#e0522f","#f2ad9c",1],["duv","Duvido!","Prometeu? Então prove em 30 segundos.","2+","🥊","#468260","#b0d6bd",1],["imp","Impostor","Um de vocês está fingindo.","3+","🕵️","#3f7286","#b0d3dd",1],["palp","Palpitômetro","Um dá a dica, o resto acha o alvo.","2+","🎯","#f6cd58","#f4e3a8"],["stop","Dedonha","Uma letra, várias categorias e STOP!","2+","✋","#dd8040","#f1c89b"],["rab","Rabisco","Desenhe e faça a galera adivinhar.","2+","🎨","#e0522f","#f2ad9c"],["mono","Magnata","Compre, construa e cobre aluguel.","2+","🎩","#468260","#b0d6bd"],["uno","Uno","Descarte tudo antes dos outros.","2+","🃏","#3f7286","#b0d3dd"]];
-function menu(){const cartao=([v,n,d,q,acc,a,b])=>`<div class="card jogo"><div class="arte" style="--a:${a};--b:${b}">${boneco(acc)}</div><h2>${n}</h2><p>${d}</p><span class="tag">${q} pessoas</span><br>${host?bt("Jogar","start",v):"<p>Esperando o dono da sala escolher…</p>"}<br></div>`;
+const MAN={
+vd:["Na sua vez, escolha Verdade ou Desafio.","Verdade: responda à pergunta com sinceridade. Desafio: cumpra o que aparecer.","Depois toque em Próximo para passar a vez."],
+duv:["O tema aparece na tela (ex.: frutas). Na sua vez, aumente a aposta em 1 ou 2: quantos itens do tema dá para falar.","Ou toque em Duvido! Quem fez a última aposta tem 30 segundos para falar em voz alta essa quantidade.","Quem duvidou (ou o dono da sala) conta cada resposta certa.","Se conseguir, o apostador ganha 1 ponto. Se não, o ponto é de quem duvidou."],
+imp:["Todos recebem a mesma palavra, menos o impostor, que só vê a categoria.","Cada um fala uma dica em voz alta, sem entregar a palavra. Depois todos votam.","O grupo vence se o impostor for o mais votado, sem empate. Senão, o impostor vence."],
+palp:["Só quem dá a dica vê o alvo na escala entre dois opostos (ex.: Frio e Quente).","Essa pessoa fala uma dica que combine com aquele ponto e toca em Já dei a dica.","Os outros movem o ponteiro e enviam o palpite.","Quanto mais perto, mais pontos: 5, 3, 1 ou 0. Quem deu a dica ganha o mesmo que o melhor palpite."],
+stop:["Sai uma letra. Preencha todas as categorias com palavras que comecem por ela.","Quem terminar grita STOP! (o relógio marca 90 segundos).","Resposta única vale 10 pontos, repetida vale 5, vazia ou com a letra errada vale 0."],
+rab:["Um jogador vê a palavra e desenha. Sem falar a resposta!","Os outros digitam chutes. Há 80 segundos no relógio.","Quem acerta primeiro ganha 10 pontos, os próximos ganham menos (mínimo 4). O desenhista ganha 5 se alguém acertar."],
+mono:["Cada um começa com $1200. Role os dados e ande pelo tabuleiro.","Imóvel sem dono pode ser comprado. Em imóvel dos outros, pague aluguel.","Com todos os imóveis de uma cor, o aluguel sem casas dobra e você pode construir: 4 casas e depois o hotel.","Passar pelo início dá $200 ($100 a partir da 3ª volta) e cobra $15 de manutenção por nível construído.","Sorte dá ou tira dinheiro, Imposto custa $100 e Vá p/ prisão faz perder a próxima vez.","A cada 5 rodadas a inflação sobe preços e aluguéis em 20%.","A cada 3 rodadas há uma crise: apagão (um bairro sem aluguel) ou imposto sobre quem tem mais imóveis.","Sem dinheiro, as casas são vendidas. Se ainda faltar, você vai à falência. Vence o último que sobrar."],
+uno:["Cada um começa com 7 cartas. Jogue uma da mesma cor ou do mesmo número ou símbolo da mesa.","Sem carta que sirva, compre no monte. Depois jogue ou passe a vez.","+2 e +4: o próximo compra e perde a vez. 🚫 pula o próximo. 🔄 inverte o sentido.","🌈 e +4 podem ser jogadas sempre, e você escolhe a cor.","Vence quem ficar sem cartas primeiro."]};
+function manual(k){const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:#000b;z-index:99;overflow:auto;padding:16px";
+ d.innerHTML=`<div class="card" style="text-align:left"><h2>📖 ${J.find(j=>j[0]===k)[1]}</h2><ul>${MAN[k].map(t=>`<li style="margin-bottom:8px">${t}</li>`).join("")}</ul><button>Fechar</button></div>`;
+ d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d)}
+function menu(){const cartao=([v,n,d,q,acc,a,b])=>`<div class="card jogo"><div class="arte" style="--a:${a};--b:${b}">${boneco(acc)}</div><h2>${n}</h2><p>${d}</p><span class="tag">${q} pessoas</span><br><button onclick="manual('${v}')">📖 Como jogar</button><br>${host?bt("Jogar","start",v):"<p>Esperando o dono da sala escolher…</p>"}<br></div>`;
  return J.map(cartao).join("")}
 
 const DESENHO=["astronauta","montanha-russa","engarrafamento","terremoto","dentista","sonâmbulo","cachoeira","paraquedas","vulcão","sereia","múmia","labirinto","farol","churrasco","mergulhador","arco-íris","espantalho","lobisomem","ressaca do mar","fila de banco","selfie","insônia","apagão","mágico","submarino","escada rolante","pescaria","casamento","alienígena","liquidificador","furacão","equilibrista"];
@@ -194,7 +206,7 @@ const ativos=()=>S.players.filter(p=>p.on).map(p=>p.id);
 function act(id,{a,v}){const g=S.game;
  if(a==="start"&&id===pid){const ids=ativos();
   if(v==="mono"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");
-   S.game={t:v,order:ids,turn:0,fase:"rolar",pos:{},din:{},dono:{},casas:{},skip:{},out:{}};ids.forEach(i=>{S.game.pos[i]=0;S.game.din[i]=1500});S.log="Jogo começou!"}
+   S.game={t:v,order:ids,turn:0,fase:"rolar",pos:{},din:{},dono:{},casas:{},skip:{},out:{}};ids.forEach(i=>{S.game.pos[i]=0;S.game.din[i]=1200});S.log="Jogo começou!"}
   if(v==="vd")S.game={t:v,order:ids,turn:0,card:null};
   if(v==="imp"){if(ids.length<3)return aviso("Precisa de 3+ jogadores");const cat=rnd(Object.keys(PAL));S.game={t:v,order:ids,cat,word:rnd(PAL[cat]),imp:rnd(ids),votos:{},fim:null}}
   if(v==="palp"){if(ids.length<2)return aviso("Precisa de 2+ jogadores");S.game={t:v,order:ids,turn:0,q:rnd(PARES),sec:alvo(),dica:false,palp:{},pts:{},fim:false}}
@@ -255,22 +267,32 @@ const completo=(g,i,id)=>grupo(B[i][2]).every(j=>g.dono[j]===id);
 function paga(g,id,val,para){while(g.din[id]<val){const i=Object.keys(g.casas).find(i=>g.dono[i]===id&&g.casas[i]>0);if(i===undefined)break;g.casas[i]--;g.din[id]+=B[i][1]/4}
  const p=Math.min(val,g.din[id]);g.din[id]-=val;if(para)g.din[para]+=p;
  if(g.din[id]<0){g.out[id]=1;g.din[id]=0;for(const i in g.dono)if(g.dono[i]===id){delete g.dono[i];delete g.casas[i]}S.log+=` ${nm(id)} faliu!`}}
-function passa(g){const vivos=g.order.filter(i=>!g.out[i]);if(vivos.length<2){g.fase="fim";S.log+=` 🏆 ${nm(vivos[0])} venceu!`;return}
- for(let k=0;k<20;k++){g.turn=(g.turn+1)%g.order.length;const i=g.order[g.turn];if(g.out[i])continue;if(g.skip[i]){g.skip[i]=0;continue}break}g.fase="rolar"}
+const infl=g=>1+.2*Math.floor((g.rod||0)/5),custo$=(g,v)=>Math.round(v*infl(g));
+function crise(g){const vivos=g.order.filter(i=>!g.out[i]);
+ if(Math.random()<.5){g.apagao=Math.random()*6|0;g.apagaoAte=g.rod+2;const nomes=grupo(g.apagao).map(i=>B[i][0]).join(" e ");S.log+=` ⚡ Apagão: sem aluguel em ${nomes} por 2 rodadas.`}
+ else{const q=i=>Object.values(g.dono).filter(d=>d===i).length,rico=[...vivos].sort((a,b)=>q(b)-q(a))[0];if(q(rico)){const v=50*q(rico);S.log+=` 🏛️ Imposto sobre imóveis: ${nm(rico)} paga $${v}.`;paga(g,rico,v)}}}
+function passa(g){const antes=g.turn;const vivos=g.order.filter(i=>!g.out[i]);if(vivos.length<2){g.fase="fim";S.log+=` 🏆 ${nm(vivos[0])} venceu!`;return}
+ for(let k=0;k<20;k++){g.turn=(g.turn+1)%g.order.length;const i=g.order[g.turn];if(g.out[i])continue;if(g.skip[i]){g.skip[i]=0;continue}break}g.fase="rolar";
+ if(g.turn<=antes){g.rod=(g.rod||0)+1;if(g.rod%5===0)S.log+=" 📈 Inflação: preços e aluguéis subiram!";if(g.rod%3===0){crise(g);
+  const resta=g.order.filter(i=>!g.out[i]);if(resta.length<2){g.fase="fim";S.log+=` 🏆 ${nm(resta[0])} venceu!`}else if(g.out[g.order[g.turn]])passa(g)}}}
 function mono(g,id,a,v){const cur=g.order[g.turn];
  if(a==="pular"&&id===pid&&g.fase!=="fim"){S.log=`Vez de ${nm(cur)} pulada.`;return passa(g)}
  if(id!==cur||g.fase==="fim")return;
  if(a==="rolar"&&g.fase==="rolar"){g.rol=(g.rol||0)+1;g.dados=[1+(Math.random()*6|0),1+(Math.random()*6|0)];const d=g.dados[0]+g.dados[1];let p=g.pos[id]+d;
-  if(p>=B.length){p-=B.length;g.din[id]+=200}g.pos[id]=p;const [n,preco,c]=B[p];S.log=`${nm(id)} tirou ${d} e caiu em ${n}.`;g.fase="fim_vez";
+  let extra="";if(p>=B.length){p-=B.length;g.volta=g.volta||{};const voltas=g.volta[id]=(g.volta[id]||0)+1,bonus=voltas>2?100:200;g.din[id]+=bonus;extra=` Passou pelo início: +$${bonus}.`;
+   const man=15*Object.keys(g.casas).filter(i=>g.dono[i]===id).reduce((t,i)=>t+g.casas[i],0);if(man){extra+=` Manutenção: -$${man}.`;paga(g,id,man)}
+   if(g.out[id]){S.log=nm(id)+extra+" Faliu!";return passa(g)}}
+  g.pos[id]=p;const [n,preco,c]=B[p];S.log=`${nm(id)} tirou ${d} e caiu em ${n}.${extra}`;g.fase="fim_vez";
   if(preco){const o=g.dono[p];if(!o)g.fase="comprar";else if(o!==id){
      const nivel=g.casas[p]||0;let al=c===9?grupo(9).filter(j=>g.dono[j]===o).length*40:preco/10*[1,5,12,25,35,45][nivel];if(c!==9&&!nivel&&completo(g,p,o))al*=2;
+     al=g.apagao===c&&g.apagaoAte>g.rod?0:custo$(g,al);
      S.log+=` Pagou $${al} de aluguel para ${nm(o)}.`;paga(g,id,al,o)}}
   else if(n==="Sorte"){const [t,x]=rnd(SORTE);S.log+=` ${t}: ${x>0?"+":"-"}$${Math.abs(x)}`;x>0?g.din[id]+=x:paga(g,id,-x)}
   else if(n==="Imposto")paga(g,id,100);
   else if(n==="Vá p/ prisão"){g.pos[id]=7;g.skip[id]=1;S.log+=" Perde a próxima vez."}
   if(g.out[id])passa(g)}
- if(a==="comprar"&&g.fase==="comprar"){const p=g.pos[id];if(g.din[id]>=B[p][1]){g.din[id]-=B[p][1];g.dono[p]=id;S.log=`${nm(id)} comprou ${B[p][0]}.`;g.fase="fim_vez"}}
- if(a==="casa"){const i=+v,n=g.casas[i]||0,custo=B[i]?.[1]/2;if(g.dono[i]===id&&B[i][2]!==9&&completo(g,i,id)&&n<5&&g.din[id]>=custo){g.din[id]-=custo;g.casas[i]=n+1;S.log=`${nm(id)} construiu em ${B[i][0]}.`}}
+ if(a==="comprar"&&g.fase==="comprar"){const p=g.pos[id];const pr=custo$(g,B[p][1]);if(g.din[id]>=pr){g.din[id]-=pr;g.dono[p]=id;S.log=`${nm(id)} comprou ${B[p][0]}.`;g.fase="fim_vez"}}
+ if(a==="casa"){const i=+v,n=g.casas[i]||0,custo=custo$(g,B[i]?.[1]/2);if(g.dono[i]===id&&B[i][2]!==9&&completo(g,i,id)&&n<5&&g.din[id]>=custo){g.din[id]-=custo;g.casas[i]=n+1;S.log=`${nm(id)} construiu em ${B[i][0]}.`}}
  if(a==="fim"&&g.fase!=="rolar")passa(g)}
 
 // ===== envio e tela =====
@@ -294,6 +316,7 @@ function render(){if(traco){pendente=true;return}const foco=document.activeEleme
   if(!passo&&Object.keys(vis).some(p=>vis[p]!==V.game.pos[p]))passo=setTimeout(()=>{passo=0;if(V.game?.t!=="mono")return;for(const p in vis)if(vis[p]!==V.game.pos[p])vis[p]=(vis[p]+1)%B.length;render()},220)}
  const g=V.game,P=id=>{const p=V.players.find(p=>p.id===id);return p?avatar(p.av,24)+" "+esc(p.nome):"?"};
  let h=`<div class="card"><b>Sala ${esc(code)}</b>${`<div class="galera">${V.players.map(p=>`<div class="${g&&g.order[g.turn]===p.id?"agora":""}" style="opacity:${p.on?1:.35}">${avatar(p.av,58)}<br>${esc(p.nome)}</div>`).join("")}</div>`}</div>`;
+ if(g)h+=`<button onclick="manual('${g.t}')">📖 Como jogar</button>`;
  if(!g)h+=menu();
  else if(g.t==="vd"){const c=g.order[g.turn],posso=c===pid||host;
   h+=`<div class="card big">Vez de <b>${P(c)}</b><p>${g.card?g.card[0]+": "+g.card[1]:""}</p>${posso?(g.card?bt("Próximo","next"):bt("Verdade","pick","Verdade")+bt("Desafio","pick","Desafio")):""}</div>`}
@@ -343,13 +366,13 @@ function render(){if(traco){pendente=true;return}const foco=document.activeEleme
   const ic=(n,i)=>({"Início":"🚩","Sorte":"🎁","Imposto":"💸","Prisão (visita)":"🚔","Vá p/ prisão":"🚨","Descanso":"🏖️","Feira":"🧺","Porto":"⚓"}[n]||["🏠","🌙","🏡","☀️","🌸","🌷","🍊","🥭","💎","🔥","🌳","🏰"][B.slice(0,i).filter(x=>x[2]!=null&&x[2]!==9).length]);
   const lugar=i=>i<7?[7,7-i]:i<13?[13-i,1]:i<19?[1,i-11]:[i-17,7];
   const at=g.pos[c],dono=g.dono[at],D=["⚀","⚁","⚂","⚃","⚄","⚅"];
-  h+=`<div class="board">${B.map(([n,pr,cor],i)=>`<div class="sp" style="grid-area:${lugar(i).join("/")};${CORES[cor]?"border-color:"+CORES[cor]:""}"><i>${g.casas[i]===5?"🏨":g.casas[i]?"🏠".repeat(1)+g.casas[i]:ic(n,i)}</i>${pr?"$"+pr:n.split(" ")[0]}${g.dono[i]?" "+ponto(g.order.indexOf(g.dono[i])):""}<div class="tk">${g.order.map((p,k)=>vis[p]===i&&!g.out[p]?peao(k):"").join("")}</div></div>`).join("")}
-  <div class="meio"><b>💰 MAGNATA 💰</b><div class="dado ${g.rol!==rolVisto&&(rolVisto=g.rol)?"rola":""}">${g.dados?g.dados.map(x=>D[x-1]).join(" "):"🎲"}</div>📍 ${B[at][0]}${B[at][1]?" · $"+B[at][1]:""}${dono?"<br>Dono: "+P(dono):""}</div></div>
+  h+=`<div class="board">${B.map(([n,pr,cor],i)=>`<div class="sp" style="grid-area:${lugar(i).join("/")};${CORES[cor]?"border-color:"+CORES[cor]:""}"><i>${g.casas[i]===5?"🏨":g.casas[i]?"🏠".repeat(1)+g.casas[i]:ic(n,i)}</i>${pr?"$"+Math.round(pr*(1+.2*Math.floor((g.rod||0)/5))):n.split(" ")[0]}${g.dono[i]?" "+ponto(g.order.indexOf(g.dono[i])):""}<div class="tk">${g.order.map((p,k)=>vis[p]===i&&!g.out[p]?peao(k):"").join("")}</div></div>`).join("")}
+  <div class="meio"><b>💰 MAGNATA 💰</b><div class="dado ${g.rol!==rolVisto&&(rolVisto=g.rol)?"rola":""}">${g.dados?g.dados.map(x=>D[x-1]).join(" "):"🎲"}</div>📍 ${B[at][0]}${B[at][1]?" · $"+Math.round(B[at][1]*(1+.2*Math.floor((g.rod||0)/5))):""}${dono?"<br>Dono: "+P(dono):""}</div></div>
   <div class="card big">${g.fase==="fim"?"🎊🏆 Fim de jogo 🏆🎊":"Vez de "+peao(g.turn)+" "+P(c)}<p style="font-size:.75em">${esc(V.log)}</p>`;
   if(meu&&g.fase==="rolar")h+=bt("🎲 Rolar dados","rolar");
-  if(meu&&g.fase==="comprar")h+=bt(`🛒 Comprar por $${B[at][1]}`,"comprar")+bt("Agora não","fim");
+  if(meu&&g.fase==="comprar")h+=bt(`🛒 Comprar por $${Math.round(B[at][1]*(1+.2*Math.floor((g.rod||0)/5)))}`,"comprar")+bt("Agora não","fim");
   if(meu&&g.fase==="fim_vez")h+=bt("✅ Terminar vez","fim");
-  if(meu&&g.fase!=="fim")for(const i in g.dono)if(g.dono[i]===pid&&B[i][2]!==9&&grupo(B[i][2]).every(j=>g.dono[j]===pid)&&(g.casas[i]||0)<5)h+=bt(`🏗️ ${g.casas[i]===4?"Hotel":"Casa"} em ${B[i][0]} $${B[i][1]/2}`,"casa",i);
+  if(meu&&g.fase!=="fim")for(const i in g.dono)if(g.dono[i]===pid&&B[i][2]!==9&&grupo(B[i][2]).every(j=>g.dono[j]===pid)&&(g.casas[i]||0)<5)h+=bt(`🏗️ ${g.casas[i]===4?"Hotel":"Casa"} em ${B[i][0]} $${Math.round(B[i][1]/2*(1+.2*Math.floor((g.rod||0)/5)))}`,"casa",i);
   if(host&&!meu&&g.fase!=="fim")h+=bt("⏭️ Pular vez","pular");
   h+=`</div><div class="card">${g.order.map((i,k)=>`<div class="jog ${k===g.turn?"vez":""}"><span>${peao(k)} ${P(i)}${g.out[i]?" 💀":""}</span><span>💵 $${g.din[i]}</span></div><small>${Object.keys(g.dono).filter(j=>g.dono[j]===i).map(j=>B[j][0]).join(" · ")}</small>`).join("")}</div>`}
  if(g&&host)h+=bt("⬅ Voltar ao menu","sair");
